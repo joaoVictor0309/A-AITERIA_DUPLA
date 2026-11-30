@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Açaí do Bairro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+  <h1>Açaíteria</h1>
+
+  <div id="alerta" class="alerta"></div>
+
+  <div id="tela-pedido">
+    <h2>1. Escolha o Tamanho</h2>
+    <label><input type="radio" name="tamanho" value="300" data-preco="12" data-limite="2" checked onchange="atualizar()"> Copo 300ml - R$ 12,00 (máx. 2 adicionais)</label>
+    <label><input type="radio" name="tamanho" value="500" data-preco="16" data-limite="4" onchange="atualizar()"> Copo 500ml - R$ 16,00 (máx. 4 adicionais)</label>
+    <label><input type="radio" name="tamanho" value="700" data-preco="20" data-limite="99" onchange="atualizar()"> Copo 700ml - R$ 20,00 (ilimitado)</label>
+    <label><input type="radio" name="tamanho" value="1000" data-preco="28" data-limite="99" onchange="atualizar()"> Tigela 1 Litro - R$ 28,00 (ilimitado)</label>
+
+    <h2>2. Adicionais <small id="info-limite">(0/2)</small></h2>
+    <label><input type="checkbox" class="add" data-nome="Leite em pó" data-preco="0" onchange="verificarAdicional(this)"> Leite em pó (Grátis)</label>
+    <label><input type="checkbox" class="add" data-nome="Banana" data-preco="0" onchange="verificarAdicional(this)"> Banana (Grátis)</label>
+    <label><input type="checkbox" class="add" data-nome="Granola" data-preco="0" onchange="verificarAdicional(this)"> Granola (Grátis)</label>
+    <label><input type="checkbox" class="add" data-nome="Leite condensado" data-preco="2" onchange="verificarAdicional(this)"> Leite condensado (+ R$ 2,00)</label>
+    <label><input type="checkbox" class="add" data-nome="Morango" data-preco="3" onchange="verificarAdicional(this)"> Morango (+ R$ 3,00)</label>
+    <label><input type="checkbox" class="add" data-nome="Nutella" data-preco="4" onchange="verificarAdicional(this)"> Nutella (+ R$ 4,00)</label>
+
+    <h2>3. Dados para Entrega (Obrigatório)</h2>
+    <label>Nome Completo:
+      <input type="text" id="nome" placeholder="Digite seu nome">
+    </label>
+    <label>Telefone com DDD:
+      <input type="tel" id="telefone" placeholder="(11) 99999-9999">
+    </label>
+    <label>Bairro:
+      <input type="text" id="bairro" placeholder="Ex: Centro" oninput="atualizar()">
+    </label>
+
+    <div class="resumo">
+      <div>Açaí + Adicionais: <strong>R$ <span id="val-acai">12,00</span></strong></div>
+      <div>Taxa de Entrega: <strong>R$ <span id="val-entrega">10,00</span></strong></div>
+      <div class="total-destaque">
+        Total: <strong>R$ <span id="val-total">22,00</span></strong>
+      </div>
+    </div>
+
+    <button onclick="confirmarPedido()">Confirmar Pedido</button>
+  </div>
+
+  <div id="tela-final" class="tela-final">
+    <h2>Pedido Confirmado!</h2>
+    <p id="resumo-final" class="resumo-final-texto"></p>
+    <button class="btn-secundario" onclick="novoPedido()">Fazer Novo Pedido</button>
+  </div>
+</div>
+
+<script>
+  function mostrarAlerta(msg) {
+    const el = document.getElementById('alerta');
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 4000);
+  }
+
+  function getTamanho() {
+    return document.querySelector('input[name="tamanho"]:checked');
+  }
+
+  function verificarAdicional(checkbox) {
+    const limite = parseInt(getTamanho().dataset.limite);
+    const marcados = document.querySelectorAll('.add:checked');
+
+    if (marcados.length > limite) {
+      checkbox.checked = false;
+      mostrarAlerta(`Limite atingido! Esse copo permite no máximo ${limite} adicionais.`);
+    }
+    atualizar();
+  }
+
+  function atualizar() {
+    const tam = getTamanho();
+    const limite = parseInt(tam.dataset.limite);
+    const marcados = Array.from(document.querySelectorAll('.add:checked'));
+
+    if (marcados.length > limite) {
+      marcados.slice(limite).forEach(cb => cb.checked = false);
+      mostrarAlerta(`Adicionais excedentes removidos para o limite de ${limite} itens.`);
+    }
+
+    const selecionadosAtuais = document.querySelectorAll('.add:checked');
+    document.getElementById('info-limite').textContent = 
+      limite === 99 ? `(${selecionadosAtuais.length}/ilimitado)` : `(${selecionadosAtuais.length}/${limite})`;
+
+    let totalAcai = parseFloat(tam.dataset.preco);
+    selecionadosAtuais.forEach(cb => {
+      totalAcai += parseFloat(cb.dataset.preco);
+    });
+
+    const bairro = document.getElementById('bairro').value.trim().toLowerCase();
+    const taxaEntrega = (bairro === 'centro') ? 5 : 10;
+    const totalGeral = totalAcai + taxaEntrega;
+
+    document.getElementById('val-acai').textContent = totalAcai.toFixed(2).replace('.', ',');
+    document.getElementById('val-entrega').textContent = taxaEntrega.toFixed(2).replace('.', ',');
+    document.getElementById('val-total').textContent = totalGeral.toFixed(2).replace('.', ',');
+  }
+
+  function confirmarPedido() {
+    const nome = document.getElementById('nome').value.trim();
+    const telefone = document.getElementById('telefone').value.trim();
+    const bairro = document.getElementById('bairro').value.trim();
+
+    if (!nome || !telefone || !bairro) {
+      mostrarAlerta('Preencha Nome, Telefone com DDD e Bairro para confirmar!');
+      return;
+    }
+
+    if (telefone.replace(/\D/g, '').length < 10) {
+      mostrarAlerta('Informe um telefone válido com DDD!');
+      return;
+    }
+
+    const tam = getTamanho();
+    const adicionais = Array.from(document.querySelectorAll('.add:checked')).map(cb => cb.dataset.nome);
+    const total = document.getElementById('val-total').textContent;
+    const entrega = document.getElementById('val-entrega').textContent;
+
+    document.getElementById('resumo-final').innerHTML = `
+      <strong>Cliente:</strong> ${nome}<br>
+      <strong>Telefone:</strong> ${telefone}<br>
+      <strong>Bairro:</strong> ${bairro} (Entrega: R$ ${entrega})<br>
+      <strong>Tamanho:</strong> Copo/Tigela ${tam.value}ml<br>
+      <strong>Adicionais:</strong> ${adicionais.length ? adicionais.join(', ') : 'Nenhum'}<br><br>
+      <strong style="font-size:18px; color:#5b1865;">Total a Pagar: R$ ${total}</strong>
+    `;
+
+    document.getElementById('tela-pedido').style.display = 'none';
+    document.getElementById('tela-final').style.display = 'block';
+  }
+
+  function novoPedido() {
+    document.querySelectorAll('.add').forEach(cb => cb.checked = false);
+    document.getElementById('nome').value = '';
+    document.getElementById('telefone').value = '';
+    document.getElementById('bairro').value = '';
+    document.querySelector('input[name="tamanho"][value="300"]').checked = true;
+    atualizar();
+    document.getElementById('tela-final').style.display = 'none';
+    document.getElementById('tela-pedido').style.display = 'block';
+  }
+</script>
+
+</body>
+</html>
